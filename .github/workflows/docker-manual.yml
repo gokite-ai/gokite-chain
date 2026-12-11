@@ -15,6 +15,11 @@ on:
         required: false
         type: boolean
         default: false
+      push_sha_tag:
+        description: 'Also tag with the checkout SHA. Disable when rebuilding with new client images.'
+        required: false
+        type: boolean
+        default: true
       avalanchego_version:
         description: 'AvalancheGo version to build'
         required: true
@@ -50,7 +55,7 @@ jobs:
         run: |
           IMAGE_TAG="$INPUT_IMAGE_TAG"
           if [ -z "$IMAGE_TAG" ]; then
-            IMAGE_TAG=$(echo "$INPUT_REF" | sed 's/[^a-zA-Z0-9._-]/-/g')
+            IMAGE_TAG="${INPUT_REF//[^a-zA-Z0-9._-]/-}"
           fi
           SHORT_SHA=$(git rev-parse --short=8 HEAD)
 
@@ -80,5 +85,5 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.image_tag }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.image_tag }}-${{ steps.vars.outputs.short_sha }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.short_sha }}
+            ${{ inputs.push_sha_tag && format('{0}/{1}:{2}', env.REGISTRY, env.IMAGE_NAME, steps.vars.outputs.short_sha) || '' }}
             ${{ github.event.inputs.push_latest == 'true' && format('{0}/{1}:latest', env.REGISTRY, env.IMAGE_NAME) || '' }}
